@@ -242,6 +242,7 @@ function questionScreen() {
       ${q.read ? `<div class="read ${subjectById(view.subjectId).arabic ? 'ar' : ''}">${q.read}</div>` : ''}
       <button class="speak" data-act="say">🔊 ${promptHtml(q.prompt, currentLang())}</button>
     </div>
+    ${needsWork(q) ? workArea() : ''}
     ${q.read ? checker() : q.column ? (state.settings.columnInput === 'pad' ? keypad() : boardButtons()) : view.mode === 'type' ? keypad() : `<div class="choices ${q.wide ? 'wide' : ''} ${q.stack ? 'stack' : ''}">
       ${q.choices.map((c, k) => `<button class="choice" data-act="answer" data-arg="${k}">${c.label}</button>`).join('')}
     </div>`}`;
@@ -263,6 +264,19 @@ function columnSum({ a, b, op }, write) {
       <canvas class="pad scratch" aria-label="scribble"></canvas>` : ''}
   </div>`;
 }
+
+// A sum written across ("98 − 39 = ?") with big enough numbers gets a squared-paper area
+// to set it out in columns himself. Like the column scribbles, it is never read.
+function needsWork(q) {
+  if (view.subjectId !== 'math' || !q.text || q.text.includes('<') || !/= \?/.test(q.text) || !/[+−×÷]/.test(q.text)) return false;
+  const lens = (q.text.split('=')[0].match(/\d[\d.]*/g) ?? []).map((n) => n.replace('.', '').length);
+  return lens.filter((n) => n >= 2).length >= 2 || lens.some((n) => n >= 3);
+}
+
+const workArea = () => `<div class="work">
+    <canvas class="pad work-pad" aria-label="${tr('Working area', 'Ruang mengira')}"></canvas>
+    <button class="box-btn work-wipe" data-act="wipe-work" aria-label="${tr('Clear working', 'Padam kiraan')}">🧽</button>
+  </div>`;
 
 // The fix pad sets one box's number when the app read his writing wrong (tap the number under a box).
 const boardButtons = () => `<div class="fixpad" hidden>
@@ -891,7 +905,7 @@ function padStart(e) {
   c.strokes.push(stroke.pts);
   const ctx = c.getContext('2d');
   const ink = c.classList.contains('scratch') ? '#1e88e5' : '#3b2f2f';
-  ctx.lineWidth = c.classList.contains('scratch') ? 5 : 7;
+  ctx.lineWidth = c.classList.contains('scratch') ? 5 : c.classList.contains('work-pad') ? 4 : 7;
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.strokeStyle = ink;
   ctx.beginPath();
@@ -1108,6 +1122,7 @@ const ACTIONS = {
   },
   answer: (k, el) => answer(Number(k), el),
   wipe: () => clearPads('canvas.pad'),
+  'wipe-work': () => clearPads('canvas.work-pad'),
   'wipe-box': (col) => clearPads(`canvas.ans[data-col="${col}"]`),
   fix: (col) => showFix(fixCol === col ? null : col),
   'fix-digit': (d) => fixDigit(d),

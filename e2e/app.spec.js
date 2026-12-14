@@ -713,3 +713,27 @@ test('refreshing mid-round goes straight back to the same question', async ({ pa
   await page.reload();
   await expect(page.locator('.big-btn.continue')).toBeVisible();
 });
+
+test('maths: sums written across get a working area; small ones do not', async ({ page }) => {
+  await open(page, { placed: { math: true }, frontier: { math: 'math-col-sub-borrow' },
+    levels: { 'math-y1-addsub': { best: 5, cleared: true, perfectDays: [], mastered: false } } });
+  await page.getByRole('button', { name: /Maths/ }).click();
+  await page.locator('.level', { hasText: 'Add & subtract to 999' }).filter({ hasNotText: '9999' }).click();
+  const pad = page.locator('canvas.work-pad');
+  await expect(pad).toBeVisible();
+  const box = await pad.boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + 120, { steps: 5 });
+  await page.mouse.up();
+  expect(await pad.evaluate((c) => c.strokes.length)).toBe(1);
+  if (process.env.SHOT) await page.screenshot({ path: `test-results/work-${test.info().project.name}.png`, fullPage: true });
+  await page.locator('[data-act="wipe-work"]').click();
+  expect(await pad.evaluate((c) => c.strokes.length)).toBe(0);
+
+  await open(page, { placed: { math: true }, frontier: { math: 'math-sub20' } });
+  await page.getByRole('button', { name: /Maths/ }).click();
+  await page.getByRole('button', { name: /Subtract within 20/ }).click();
+  await expect(page.locator('.speak')).toBeVisible();
+  await expect(page.locator('canvas.work-pad')).toHaveCount(0);
+});
