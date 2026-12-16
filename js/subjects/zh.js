@@ -69,13 +69,14 @@ function read(pool) {
 }
 
 // Read the word aloud; a grown-up taps ✓ or ✗ (no speech recognition for Mandarin).
+// Only the character shows: the pinyin is the grown-up's hint, behind 👀.
 function say(pool) {
   const item = pick(pool);
   return {
     key: `s-${item.w}`,
     prompt: { zh: '请读一读。', py: 'Qǐng dú yi dú.', en: 'Read it aloud.' },
-    text: `${item.w}<br><small>${item.py} ${item.e}</small>`,
     read: item.w,
+    hint: `${item.py} ${item.e}`,
     choices: [],
     answer: true,
   };

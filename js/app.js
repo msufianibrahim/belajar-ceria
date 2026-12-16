@@ -243,7 +243,7 @@ function questionScreen() {
       <button class="speak" data-act="say">🔊 ${promptHtml(q.prompt, currentLang())}</button>
     </div>
     ${needsWork(q) ? workArea() : ''}
-    ${q.read ? checker() : q.column ? (state.settings.columnInput === 'pad' ? keypad() : boardButtons()) : view.mode === 'type' ? keypad() : `<div class="choices ${q.wide ? 'wide' : ''} ${q.stack ? 'stack' : ''}">
+    ${q.read ? checker(q) : q.column ? (state.settings.columnInput === 'pad' ? keypad() : boardButtons()) : view.mode === 'type' ? keypad() : `<div class="choices ${q.wide ? 'wide' : ''} ${q.stack ? 'stack' : ''}">
       ${q.choices.map((c, k) => `<button class="choice" data-act="answer" data-arg="${k}">${c.label}</button>`).join('')}
     </div>`}`;
 }
@@ -288,8 +288,10 @@ const boardButtons = () => `<div class="fixpad" hidden>
   </div>`;
 
 // Read-aloud questions (Iqra): a grown-up listens and marks it.
-const checker = () => `<div class="checker">
+// `hint`: the answer for the grown-up (e.g. pinyin), hidden until asked for so he can't read it off.
+const checker = (q) => `<div class="checker">
     <p>${tr('Grown-up: did he read it right?', 'Orang dewasa: betulkah bacaannya?')}</p>
+    ${q.hint ? `<button class="peek" data-act="peek">👀 ${tr('Show answer', 'Tunjuk jawapan')}</button>` : ''}
     <button class="check no" data-act="check" data-arg="0">✗ ${tr('Try again', 'Cuba lagi')}</button>
     <button class="check yes" data-act="check" data-arg="1">✓ ${tr('Right', 'Betul')}</button>
   </div>`;
@@ -1127,6 +1129,10 @@ const ACTIONS = {
   fix: (col) => showFix(fixCol === col ? null : col),
   'fix-digit': (d) => fixDigit(d),
   'check-written': () => checkWritten(),
+  peek: (_, el) => {
+    el.outerHTML = `<div class="hint">${currentQ().hint}</div>`;
+    say(currentQ().read, currentLang());
+  },
   check: (k, el) => { if (view.busy) return; if (k === '1') markRight(el); else markWrong(); },
   key: (d) => typeKey(d),
   del: () => typeDelete(),

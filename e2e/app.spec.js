@@ -737,3 +737,16 @@ test('maths: sums written across get a working area; small ones do not', async (
   await expect(page.locator('.speak')).toBeVisible();
   await expect(page.locator('canvas.work-pad')).toHaveCount(0);
 });
+
+test('华文 say: only the character shows; pinyin waits behind Show answer', async ({ page }) => {
+  await open(page, { frontier: { zh: 'zh-numbers-say' } });
+  await page.locator('.tile', { hasText: '华文' }).first().click();
+  await page.locator('.level', { hasText: 'Numbers: Say' }).click();
+  await expect(page.locator('.read')).toBeVisible();
+  await expect(page.locator('.qtext')).toHaveCount(0);
+  await expect(page.locator('.checker .hint')).toHaveCount(0);
+  if (process.env.SHOT) await page.screenshot({ path: 'test-results/zh-say.png' });
+  await page.locator('[data-act="peek"]').click();
+  await expect(page.locator('.checker .hint')).toContainText(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/);
+  if (process.env.SHOT) await page.screenshot({ path: 'test-results/zh-say-peek.png' });
+});
